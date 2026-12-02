@@ -1,0 +1,105 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tiny_dblab/modal
+
+    Configuration dialog for inserting or editing a DBLab SQLite sandbox block in TinyMCE.
+
+    Context variables required for this template:
+    * uniqid - Unique DOM identifier prefix
+    * datasets - Array of {id, label, selected}
+    * presets - Array of {id, label}
+    * modes - Array of {id, label, selected}
+    * customSchemaSql - Optional custom CREATE TABLE / INSERT script
+    * starterSql - Initial SQL query
+    * showSchemaTree - Whether to show the live table tree
+    * showErDiagram - Whether to show the ER diagram toggle
+    * allowStepper - Whether to allow step-by-step query inspection
+    * maxRows - Maximum rows returned per query
+
+    Example context (json):
+    {
+        "uniqid": "dblab-modal-1",
+        "datasets": [{"id": "skola", "label": "School", "selected": true}],
+        "presets": [{"id": "skola_select_where", "label": "01. SELECT & WHERE"}],
+        "modes": [{"id": "sandbox", "label": "Sandbox", "selected": true}],
+        "customSchemaSql": "",
+        "starterSql": "SELECT * FROM ucenici LIMIT 10;",
+        "showSchemaTree": true,
+        "showErDiagram": true,
+        "allowStepper": true,
+        "maxRows": 500
+    }
+}}
+<form class="tiny_dblab-form" data-region="dblab-form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-6">
+            <label class="form-label form-label-sm mb-1" for="{{uniqid}}-preset">{{#str}}preset, tiny_dblab{{/str}}</label>
+            <select id="{{uniqid}}-preset" class="form-select form-select-sm" data-field="preset">
+                <option value="">{{#str}}presetnone, tiny_dblab{{/str}}</option>
+                {{#presets}}
+                <option value="{{id}}">{{label}}</option>
+                {{/presets}}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label form-label-sm mb-1" for="{{uniqid}}-dataset">{{#str}}dataset, tiny_dblab{{/str}}</label>
+            <select id="{{uniqid}}-dataset" class="form-select form-select-sm" data-field="dataset">
+                {{#datasets}}
+                <option value="{{id}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/datasets}}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label form-label-sm mb-1" for="{{uniqid}}-mode">{{#str}}mode, tiny_dblab{{/str}}</label>
+            <select id="{{uniqid}}-mode" class="form-select form-select-sm" data-field="mode">
+                {{#modes}}
+                <option value="{{id}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/modes}}
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-2">
+        <label class="form-label form-label-sm mb-1" for="{{uniqid}}-starter">{{#str}}startersql, tiny_dblab{{/str}}</label>
+        <textarea id="{{uniqid}}-starter" class="form-control form-control-sm font-monospace" rows="5" data-field="starterSql">{{starterSql}}</textarea>
+    </div>
+
+    <div class="mb-2">
+        <label class="form-label form-label-sm mb-1" for="{{uniqid}}-custom">{{#str}}customschemasql, tiny_dblab{{/str}}</label>
+        <textarea id="{{uniqid}}-custom" class="form-control form-control-sm font-monospace" rows="4" data-field="customSchemaSql" placeholder="{{#str}}customschemasql_placeholder, tiny_dblab{{/str}}">{{customSchemaSql}}</textarea>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 pt-1">
+        <div class="form-check form-check-inline mb-0">
+            <input id="{{uniqid}}-tree" class="form-check-input" type="checkbox" data-field="showSchemaTree" {{#showSchemaTree}}checked{{/showSchemaTree}}>
+            <label class="form-check-label small" for="{{uniqid}}-tree">{{#str}}showschematree, tiny_dblab{{/str}}</label>
+        </div>
+        <div class="form-check form-check-inline mb-0">
+            <input id="{{uniqid}}-er" class="form-check-input" type="checkbox" data-field="showErDiagram" {{#showErDiagram}}checked{{/showErDiagram}}>
+            <label class="form-check-label small" for="{{uniqid}}-er">{{#str}}showerdiagram, tiny_dblab{{/str}}</label>
+        </div>
+        <div class="form-check form-check-inline mb-0">
+            <input id="{{uniqid}}-step" class="form-check-input" type="checkbox" data-field="allowStepper" {{#allowStepper}}checked{{/allowStepper}}>
+            <label class="form-check-label small" for="{{uniqid}}-step">{{#str}}allowstepper, tiny_dblab{{/str}}</label>
+        </div>
+        <div class="d-flex align-items-center gap-1 ms-auto">
+            <label class="form-label form-label-sm mb-0" for="{{uniqid}}-rows">{{#str}}maxrows, tiny_dblab{{/str}}</label>
+            <input id="{{uniqid}}-rows" class="form-control form-control-sm" type="number" min="10" max="5000" step="10" style="width: 5.5rem;" data-field="maxRows" value="{{maxRows}}">
+        </div>
+    </div>
+</form>
