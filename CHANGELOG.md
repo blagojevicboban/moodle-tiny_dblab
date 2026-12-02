@@ -2,6 +2,11 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## [1.0.0] - 2026-12-02
+
+### Added
+- Stable 1.0.0 release verified on Moodle 4.5–5.3 CI and live demo.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
