@@ -24,7 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['allowalgebra'] = 'Понуди релациону алгебру';
 $string['allowbackup'] = 'Резервна копија и опоравак';
+$string['allownormalization'] = 'Понуди нормализацију';
 $string['allowplan'] = 'План упита';
 $string['allowsessions'] = 'Друга сесија';
 $string['allowstepper'] = 'Корак по корак';
@@ -33,6 +35,7 @@ $string['customschemasql'] = 'Сопствена SQL шема (опционо, �
 $string['customschemasql_placeholder'] = 'CREATE TABLE ...; INSERT INTO ...;';
 $string['dataset'] = 'База података';
 $string['dblab:viewplugin'] = 'Користи Tiny DBLab додатак за уређивач';
+$string['editorlanguage'] = 'Језик едитора';
 $string['maxrows'] = 'Макс. редова';
 $string['modaledittitle'] = 'Уреди DBLab SQLite лабораторију';
 $string['modaltitle'] = 'Убаци DBLab SQLite лабораторију';

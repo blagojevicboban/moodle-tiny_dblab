@@ -58,9 +58,11 @@ const readEmbedConfig = (el) => {
         customSchemaSql: '',
         starterSql: 'SELECT * FROM ucenici LIMIT 10;',
         mode: 'sandbox',
+        language: 'sql',
         ui: {
             showSchemaTree: true, showErDiagram: true, allowStepper: true,
-            allowPlan: true, allowSessions: true, allowBackup: true, maxRows: 500,
+            allowPlan: true, allowSessions: true, allowBackup: true,
+            allowAlgebra: true, allowNormalization: true, maxRows: 500,
         },
     };
     if (!el) {
@@ -125,6 +127,7 @@ const readFormConfig = (root) => {
         customSchemaSql: val('customSchemaSql').trim(),
         starterSql: val('starterSql'),
         mode: val('mode') || 'sandbox',
+        language: val('language') || 'sql',
         ui: {
             showSchemaTree: chk('showSchemaTree'),
             showErDiagram: chk('showErDiagram'),
@@ -132,6 +135,8 @@ const readFormConfig = (root) => {
             allowPlan: chk('allowPlan'),
             allowSessions: chk('allowSessions'),
             allowBackup: chk('allowBackup'),
+            allowAlgebra: chk('allowAlgebra'),
+            allowNormalization: chk('allowNormalization'),
             maxRows: rows,
         },
     };
@@ -154,10 +159,12 @@ export const openModal = async(editor, targetEl = null) => {
         {key: 'mode_sandbox', component},
         {key: 'mode_readonly', component},
         {key: 'mode_eronly', component},
+        {key: 'lang_ra', component: 'filter_dblab'},
+        {key: 'lang_fd', component: 'filter_dblab'},
         ...dsList.map((d) => ({key: d.nameKey, component: 'filter_dblab'})),
     ];
     const resolved = await getStrings(stringRequests);
-    const [title, saveLabel, modeSandbox, modeReadonly, modeErOnly, ...dsLabels] = resolved;
+    const [title, saveLabel, modeSandbox, modeReadonly, modeErOnly, langRa, langFd, ...dsLabels] = resolved;
 
     const datasets = dsList.map((d, i) => ({
         id: d.id,
@@ -169,6 +176,8 @@ export const openModal = async(editor, targetEl = null) => {
         {id: 'readonly', label: modeReadonly, selected: cfg.mode === 'readonly'},
         {id: 'er-only', label: modeErOnly, selected: cfg.mode === 'er-only'},
     ];
+    const languages = [['sql', 'SQL'], ['ra', langRa], ['fd', langFd]]
+        .map(([id, label]) => ({id, label, selected: id === cfg.language}));
     const presets = PRESETS.map((p) => ({id: p.id, label: p.title}));
 
     const {html} = await Templates.renderForPromise('tiny_dblab/modal', {
@@ -176,6 +185,7 @@ export const openModal = async(editor, targetEl = null) => {
         datasets,
         presets,
         modes,
+        languages,
         customSchemaSql: cfg.customSchemaSql,
         starterSql: cfg.starterSql,
         showSchemaTree: cfg.ui.showSchemaTree,
@@ -184,6 +194,8 @@ export const openModal = async(editor, targetEl = null) => {
         allowPlan: cfg.ui.allowPlan,
         allowSessions: cfg.ui.allowSessions,
         allowBackup: cfg.ui.allowBackup,
+        allowAlgebra: cfg.ui.allowAlgebra,
+        allowNormalization: cfg.ui.allowNormalization,
         maxRows: cfg.ui.maxRows,
     });
 
@@ -200,6 +212,14 @@ export const openModal = async(editor, targetEl = null) => {
     const datasetSel = bodyEl.querySelector('[data-field="dataset"]');
     const starterInput = bodyEl.querySelector('[data-field="starterSql"]');
 
+    const languageSel = bodyEl.querySelector('[data-field="language"]');
+    languageSel?.addEventListener('change', () => {
+        // The default query means nothing to the other editors.
+        if (languageSel.value !== 'sql' && starterInput?.value === readEmbedConfig(null).starterSql) {
+            starterInput.value = '';
+        }
+    });
+
     presetSel?.addEventListener('change', () => {
         const preset = getPreset(presetSel.value);
         if (!preset) {
@@ -210,6 +230,9 @@ export const openModal = async(editor, targetEl = null) => {
         }
         if (starterInput) {
             starterInput.value = preset.sql;
+        }
+        if (languageSel) {
+            languageSel.value = preset.language || 'sql';
         }
     });
 

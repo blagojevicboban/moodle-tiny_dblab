@@ -24,7 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['allowalgebra'] = 'Offer relational algebra';
 $string['allowbackup'] = 'Backup and restore';
+$string['allownormalization'] = 'Offer normalization';
 $string['allowplan'] = 'Query plan';
 $string['allowsessions'] = 'Second session';
 $string['allowstepper'] = 'Query stepper';
@@ -33,6 +35,7 @@ $string['customschemasql'] = 'Custom schema SQL (optional, overrides dataset)';
 $string['customschemasql_placeholder'] = 'CREATE TABLE ...; INSERT INTO ...;';
 $string['dataset'] = 'Dataset';
 $string['dblab:viewplugin'] = 'Use Tiny DBLab editor plugin';
+$string['editorlanguage'] = 'Editor language';
 $string['maxrows'] = 'Max rows';
 $string['modaledittitle'] = 'Edit DBLab SQLite sandbox';
 $string['modaltitle'] = 'Insert DBLab SQLite sandbox';
