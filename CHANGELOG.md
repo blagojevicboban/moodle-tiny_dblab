@@ -2,6 +2,9 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## 1.1.0 - 2026-12-06 (stable)
+- The dialog sets the editor language (SQL, relational algebra, normalization) and can switch off algebra, normalization, the query plan, the second session and backups. It offers all 39 presets of DBLab Viewer 1.2.0.
+
 ## 1.0.2 - 2026-12-05 (stable)
 - The embed card styles are in editor_styles.css, the only stylesheet Moodle loads into the editor, so the card shows. The toolbar icon is drawn as an outline: Moodle CSS filled the shapes.
 
