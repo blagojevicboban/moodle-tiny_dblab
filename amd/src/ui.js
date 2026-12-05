@@ -58,7 +58,10 @@ const readEmbedConfig = (el) => {
         customSchemaSql: '',
         starterSql: 'SELECT * FROM ucenici LIMIT 10;',
         mode: 'sandbox',
-        ui: {showSchemaTree: true, showErDiagram: true, allowStepper: true, maxRows: 500},
+        ui: {
+            showSchemaTree: true, showErDiagram: true, allowStepper: true,
+            allowPlan: true, allowSessions: true, allowBackup: true, maxRows: 500,
+        },
     };
     if (!el) {
         return defaults;
@@ -126,6 +129,9 @@ const readFormConfig = (root) => {
             showSchemaTree: chk('showSchemaTree'),
             showErDiagram: chk('showErDiagram'),
             allowStepper: chk('allowStepper'),
+            allowPlan: chk('allowPlan'),
+            allowSessions: chk('allowSessions'),
+            allowBackup: chk('allowBackup'),
             maxRows: rows,
         },
     };
@@ -175,6 +181,9 @@ export const openModal = async(editor, targetEl = null) => {
         showSchemaTree: cfg.ui.showSchemaTree,
         showErDiagram: cfg.ui.showErDiagram,
         allowStepper: cfg.ui.allowStepper,
+        allowPlan: cfg.ui.allowPlan,
+        allowSessions: cfg.ui.allowSessions,
+        allowBackup: cfg.ui.allowBackup,
         maxRows: cfg.ui.maxRows,
     });
 

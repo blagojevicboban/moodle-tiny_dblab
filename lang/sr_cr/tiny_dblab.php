@@ -24,6 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['allowbackup'] = 'Резервна копија и опоравак';
+$string['allowplan'] = 'План упита';
+$string['allowsessions'] = 'Друга сесија';
 $string['allowstepper'] = 'Корак по корак';
 $string['buttontitle'] = 'Убаци DBLab SQLite лабораторију';
 $string['customschemasql'] = 'Сопствена SQL шема (опционо, замењује уграђену базу)';
