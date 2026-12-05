@@ -1,4 +1,3 @@
-
 /* DBLab embed card inside the TinyMCE editor (the filter replaces it with the live lab when the page is shown). */
 .mce-content-body .dblab-embed,
 .mce-content-body [data-dblab] {

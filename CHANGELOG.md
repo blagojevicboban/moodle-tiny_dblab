@@ -2,6 +2,9 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## 1.0.2 - 2026-12-05 (stable)
+- The embed card styles are in editor_styles.css, the only stylesheet Moodle loads into the editor, so the card shows. The toolbar icon is drawn as an outline: Moodle CSS filled the shapes.
+
 ## 1.0.1 - 2026-12-05 (stable)
 - The embed in the editor is shown as a card with a header, as in CodeLab.
 
