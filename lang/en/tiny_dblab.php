@@ -24,6 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['allowbackup'] = 'Backup and restore';
+$string['allowplan'] = 'Query plan';
+$string['allowsessions'] = 'Second session';
 $string['allowstepper'] = 'Query stepper';
 $string['buttontitle'] = 'Insert DBLab SQLite sandbox';
 $string['customschemasql'] = 'Custom schema SQL (optional, overrides dataset)';
