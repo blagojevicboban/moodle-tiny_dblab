@@ -2,6 +2,9 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## 1.0.1 - 2026-12-05 (stable)
+- The embed in the editor is shown as a card with a header, as in CodeLab.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
