@@ -2,6 +2,12 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- Engine selector in the dialog: SQLite (in browser), MariaDB / MySQL (CodeLab runner) and Conceptual ER editor (Chen).
+- Presets grouped by Databases II and Databases III, covering all 49 presets of `filter_dblab` 1.3.0 including conceptual ER tasks and the four-phase library project.
+
 ## 1.1.0 - 2026-12-06 (stable)
 - The dialog sets the editor language (SQL, relational algebra, normalization) and can switch off algebra, normalization, the query plan, the second session and backups. It offers all 39 presets of DBLab Viewer 1.2.0.
 

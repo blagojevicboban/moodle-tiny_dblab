@@ -26,8 +26,11 @@ import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
 import {listDatasets} from 'filter_dblab/datasets';
-import {PRESETS, getPreset} from 'filter_dblab/presets';
+import {PRESETS, PRESET_GROUPS, getPreset} from 'filter_dblab/presets';
 import {component} from './common';
+
+const DEFAULT_STARTER = 'SELECT * FROM ucenici LIMIT 10;';
+const ENGINES = ['sqlite', 'mysql', 'er'];
 
 let modalSeq = 0;
 
@@ -54,11 +57,13 @@ export const findSelectedEmbed = (editor) => {
 const readEmbedConfig = (el) => {
     const defaults = {
         schema: 'dblab-v1',
+        engine: 'sqlite',
         dataset: 'skola',
         customSchemaSql: '',
-        starterSql: 'SELECT * FROM ucenici LIMIT 10;',
+        starterSql: DEFAULT_STARTER,
         mode: 'sandbox',
         language: 'sql',
+        model: null,
         ui: {
             showSchemaTree: true, showErDiagram: true, allowStepper: true,
             allowPlan: true, allowSessions: true, allowBackup: true,
@@ -71,10 +76,17 @@ const readEmbedConfig = (el) => {
     const raw = el.getAttribute('data-dblab') || el.querySelector('.dblab-config')?.textContent || '{}';
     try {
         const parsed = JSON.parse(raw);
+        const engine = ENGINES.includes(parsed.engine) ? parsed.engine : 'sqlite';
+        const starterSql = parsed.starterSql ?? parsed.sql ?? defaults.starterSql;
+        const customSchemaSql = parsed.customSchemaSql ?? parsed.setupSql ?? '';
+        const maxRows = parsed.ui?.maxRows ?? parsed.maxRows ?? defaults.ui.maxRows;
         return {
             ...defaults,
             ...parsed,
-            ui: {...defaults.ui, ...(parsed.ui || {})},
+            engine,
+            starterSql,
+            customSchemaSql,
+            ui: {...defaults.ui, ...(parsed.ui || {}), maxRows},
         };
     } catch (e) {
         return defaults;
@@ -97,16 +109,17 @@ const escapeHtml = (str) => String(str || '')
  * Build the HTML markup inserted into TinyMCE (includes both data-dblab and .dblab-config fallback).
  *
  * @param {Object} cfg dblab-v1 configuration object
- * @param {string} datasetLabel Human-readable dataset label
- * @param {string} modeLabel Human-readable mode label
+ * @param {string} summaryLabel Human-readable summary label
  * @returns {string}
  */
-const buildEmbedHtml = (cfg, datasetLabel, modeLabel) => {
+const buildEmbedHtml = (cfg, summaryLabel) => {
     const json = JSON.stringify(cfg);
-    const preview = (cfg.starterSql || '').split('\n').slice(0, 2).join(' ').slice(0, 120);
+    const codeText = cfg.engine === 'er'
+        ? 'er-v1'
+        : ((cfg.starterSql || cfg.sql || '').split('\n').slice(0, 2).join(' ').slice(0, 120) || 'SQL');
     return `<div class="dblab-embed" data-dblab="${escapeHtml(json)}">`
-        + `<p><strong>DBLab</strong> (${escapeHtml(datasetLabel)} · ${escapeHtml(modeLabel)}): `
-        + `<code>${escapeHtml(preview || 'SQLite')}</code></p>`
+        + `<p><strong>DBLab</strong> (${escapeHtml(summaryLabel)}): `
+        + `<code>${escapeHtml(codeText)}</code></p>`
         + `<pre class="dblab-config" style="display:none">${escapeHtml(json)}</pre>`
         + `</div>`;
 };
@@ -115,12 +128,37 @@ const buildEmbedHtml = (cfg, datasetLabel, modeLabel) => {
  * Read the edited dblab-v1 configuration back from the modal form.
  *
  * @param {HTMLElement} root Modal body element
+ * @param {Object|null} erModel Optional ER model selected via preset or existing embed
  * @returns {Object}
  */
-const readFormConfig = (root) => {
+const readFormConfig = (root, erModel) => {
     const val = (f) => root.querySelector(`[data-field="${f}"]`)?.value || '';
     const chk = (f) => Boolean(root.querySelector(`[data-field="${f}"]`)?.checked);
+    const engine = ENGINES.includes(val('engine')) ? val('engine') : 'sqlite';
     const rows = Math.max(10, Math.min(5000, parseInt(val('maxRows'), 10) || 500));
+
+    if (engine === 'er') {
+        const cfg = {
+            schema: 'dblab-v1',
+            engine: 'er',
+            mode: val('mode') === 'readonly' ? 'readonly' : 'sandbox',
+        };
+        if (erModel) {
+            cfg.model = erModel;
+        }
+        return cfg;
+    }
+
+    if (engine === 'mysql') {
+        return {
+            schema: 'dblab-v1',
+            engine: 'mysql',
+            sql: val('starterSql'),
+            setupSql: val('customSchemaSql').trim(),
+            maxRows: rows,
+        };
+    }
+
     return {
         schema: 'dblab-v1',
         dataset: val('dataset') || 'skola',
@@ -143,6 +181,35 @@ const readFormConfig = (root) => {
 };
 
 /**
+ * Toggle visibility of engine-specific sections inside the modal form.
+ *
+ * @param {HTMLElement} root Modal body element
+ * @param {string} engine Selected engine id
+ */
+const syncEngineVisibility = (root, engine) => {
+    root.querySelectorAll('[data-section="sqlite-only"]').forEach((el) => {
+        el.hidden = engine !== 'sqlite';
+    });
+    root.querySelectorAll('[data-section="sql-only"]').forEach((el) => {
+        el.hidden = engine === 'er';
+    });
+    root.querySelectorAll('[data-section="mode-only"]').forEach((el) => {
+        el.hidden = engine === 'mysql';
+    });
+};
+
+/**
+ * Build grouped preset options for the modal template.
+ *
+ * @param {Object<string, string>} groupLabels Map of group id to localised label
+ * @returns {Array<{label: string, items: Array<{id: string, label: string}>}>}
+ */
+const buildPresetGroups = (groupLabels) => PRESET_GROUPS.map((group) => ({
+    label: groupLabels[group] || group,
+    items: PRESETS.filter((p) => (p.group || 'bp3') === group).map((p) => ({id: p.id, label: p.title})),
+})).filter((g) => g.items.length > 0);
+
+/**
  * Open the DBLab configuration modal for inserting a new block or editing the selected one.
  *
  * @param {Object} editor TinyMCE editor instance
@@ -156,16 +223,30 @@ export const openModal = async(editor, targetEl = null) => {
     const stringRequests = [
         {key: existing ? 'modaledittitle' : 'modaltitle', component},
         {key: 'save', component: 'core'},
+        {key: 'engine_sqlite', component},
+        {key: 'engine_mysql', component},
+        {key: 'engine_er', component},
         {key: 'mode_sandbox', component},
         {key: 'mode_readonly', component},
         {key: 'mode_eronly', component},
         {key: 'lang_ra', component: 'filter_dblab'},
         {key: 'lang_fd', component: 'filter_dblab'},
+        {key: 'presetgroup_bp2', component: 'filter_dblab'},
+        {key: 'presetgroup_bp3', component: 'filter_dblab'},
         ...dsList.map((d) => ({key: d.nameKey, component: 'filter_dblab'})),
     ];
     const resolved = await getStrings(stringRequests);
-    const [title, saveLabel, modeSandbox, modeReadonly, modeErOnly, langRa, langFd, ...dsLabels] = resolved;
+    const [
+        title, saveLabel, engSqlite, engMysql, engEr,
+        modeSandbox, modeReadonly, modeErOnly,
+        langRa, langFd, grpBp2, grpBp3, ...dsLabels
+    ] = resolved;
 
+    const engines = [
+        {id: 'sqlite', label: engSqlite, selected: cfg.engine === 'sqlite'},
+        {id: 'mysql', label: engMysql, selected: cfg.engine === 'mysql'},
+        {id: 'er', label: engEr, selected: cfg.engine === 'er'},
+    ];
     const datasets = dsList.map((d, i) => ({
         id: d.id,
         label: dsLabels[i] || d.id,
@@ -178,12 +259,13 @@ export const openModal = async(editor, targetEl = null) => {
     ];
     const languages = [['sql', 'SQL'], ['ra', langRa], ['fd', langFd]]
         .map(([id, label]) => ({id, label, selected: id === cfg.language}));
-    const presets = PRESETS.map((p) => ({id: p.id, label: p.title}));
+    const presetgroups = buildPresetGroups({bp2: grpBp2, bp3: grpBp3});
 
     const {html} = await Templates.renderForPromise('tiny_dblab/modal', {
         uniqid: `dblab-modal-${++modalSeq}`,
+        engines,
         datasets,
-        presets,
+        presetgroups,
         modes,
         languages,
         customSchemaSql: cfg.customSchemaSql,
@@ -208,14 +290,24 @@ export const openModal = async(editor, targetEl = null) => {
     modal.setSaveButtonText(saveLabel);
 
     const bodyEl = modal.getBody()[0];
+    const engineSel = bodyEl.querySelector('[data-field="engine"]');
     const presetSel = bodyEl.querySelector('[data-field="preset"]');
     const datasetSel = bodyEl.querySelector('[data-field="dataset"]');
     const starterInput = bodyEl.querySelector('[data-field="starterSql"]');
-
     const languageSel = bodyEl.querySelector('[data-field="language"]');
+    let selectedErModel = cfg.model || null;
+
+    syncEngineVisibility(bodyEl, cfg.engine);
+
+    engineSel?.addEventListener('change', () => {
+        if (engineSel.value !== 'er') {
+            selectedErModel = null;
+        }
+        syncEngineVisibility(bodyEl, engineSel.value);
+    });
+
     languageSel?.addEventListener('change', () => {
-        // The default query means nothing to the other editors.
-        if (languageSel.value !== 'sql' && starterInput?.value === readEmbedConfig(null).starterSql) {
+        if (languageSel.value !== 'sql' && starterInput?.value === DEFAULT_STARTER) {
             starterInput.value = '';
         }
     });
@@ -225,11 +317,24 @@ export const openModal = async(editor, targetEl = null) => {
         if (!preset) {
             return;
         }
-        if (datasetSel) {
+        if (preset.language === 'er') {
+            selectedErModel = preset.model || null;
+            if (engineSel) {
+                engineSel.value = 'er';
+            }
+            syncEngineVisibility(bodyEl, 'er');
+            return;
+        }
+        selectedErModel = null;
+        if (engineSel && engineSel.value === 'er') {
+            engineSel.value = 'sqlite';
+            syncEngineVisibility(bodyEl, 'sqlite');
+        }
+        if (datasetSel && preset.dataset) {
             datasetSel.value = preset.dataset;
         }
         if (starterInput) {
-            starterInput.value = preset.sql;
+            starterInput.value = preset.sql || '';
         }
         if (languageSel) {
             languageSel.value = preset.language || 'sql';
@@ -237,10 +342,19 @@ export const openModal = async(editor, targetEl = null) => {
     });
 
     modal.getRoot().on(ModalEvents.save, () => {
-        const nextCfg = readFormConfig(bodyEl);
-        const dsObj = datasets.find((d) => d.id === nextCfg.dataset);
-        const modeObj = modes.find((m) => m.id === nextCfg.mode);
-        const markup = buildEmbedHtml(nextCfg, dsObj?.label || nextCfg.dataset, modeObj?.label || nextCfg.mode);
+        const nextCfg = readFormConfig(bodyEl, selectedErModel);
+        let summaryLabel;
+        if (nextCfg.engine === 'er') {
+            const modeObj = modes.find((m) => m.id === nextCfg.mode);
+            summaryLabel = `${engEr} · ${modeObj?.label || nextCfg.mode}`;
+        } else if (nextCfg.engine === 'mysql') {
+            summaryLabel = engMysql;
+        } else {
+            const dsObj = datasets.find((d) => d.id === nextCfg.dataset);
+            const modeObj = modes.find((m) => m.id === nextCfg.mode);
+            summaryLabel = `${dsObj?.label || nextCfg.dataset} · ${modeObj?.label || nextCfg.mode}`;
+        }
+        const markup = buildEmbedHtml(nextCfg, summaryLabel);
         if (existing) {
             editor.dom.setOuterHTML(existing, markup);
         } else {

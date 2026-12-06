@@ -17,20 +17,21 @@
 {{!
     @template tiny_dblab/modal
 
-    Configuration dialog for inserting or editing a DBLab SQLite sandbox block in TinyMCE.
+    Configuration dialog for inserting or editing a DBLab block in TinyMCE.
 
     Context variables required for this template:
     * uniqid - Unique DOM identifier prefix
+    * engines - Array of {id, label, selected}
     * datasets - Array of {id, label, selected}
-    * presets - Array of {id, label}
+    * presetgroups - Array of {label, items: [{id, label}]}
     * modes - Array of {id, label, selected}
     * languages - Array of {id, label, selected}
-    * customSchemaSql - Optional custom CREATE TABLE / INSERT script
+    * customSchemaSql - Optional custom CREATE TABLE / INSERT or setup script
     * starterSql - Initial SQL query
     * showSchemaTree - Whether to show the live table tree
     * showErDiagram - Whether to show the ER diagram toggle
     * allowStepper - Whether to allow step-by-step query inspection
-    * allowPlan - Whether the query plan button is offered
+    * allowPlan - Whether the query plan, ORM view and database tests are offered
     * allowSessions - Whether a second session is offered
     * allowBackup - Whether backup and restore are offered
     * allowAlgebra - Whether relational algebra is offered
@@ -40,8 +41,9 @@
     Example context (json):
     {
         "uniqid": "dblab-modal-1",
+        "engines": [{"id": "sqlite", "label": "SQLite (in browser)", "selected": true}],
         "datasets": [{"id": "skola", "label": "School", "selected": true}],
-        "presets": [{"id": "skola_select_where", "label": "01. SELECT & WHERE"}],
+        "presetgroups": [{"label": "Databases II", "items": [{"id": "skola_select_where", "label": "01. SELECT & WHERE"}]}],
         "modes": [{"id": "sandbox", "label": "Sandbox", "selected": true}],
         "languages": [{"id": "sql", "label": "SQL", "selected": true}],
         "customSchemaSql": "",
@@ -59,16 +61,31 @@
 }}
 <form class="tiny_dblab-form" data-region="dblab-form">
     <div class="row g-2 mb-2">
-        <div class="col-md-6">
+        <div class="col-md-4">
+            <label class="form-label form-label-sm mb-1" for="{{uniqid}}-engine">{{#str}}engine, tiny_dblab{{/str}}</label>
+            <select id="{{uniqid}}-engine" class="form-select form-select-sm" data-field="engine">
+                {{#engines}}
+                <option value="{{id}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/engines}}
+            </select>
+        </div>
+        <div class="col-md-8">
             <label class="form-label form-label-sm mb-1" for="{{uniqid}}-preset">{{#str}}preset, tiny_dblab{{/str}}</label>
             <select id="{{uniqid}}-preset" class="form-select form-select-sm" data-field="preset">
                 <option value="">{{#str}}presetnone, tiny_dblab{{/str}}</option>
-                {{#presets}}
-                <option value="{{id}}">{{label}}</option>
-                {{/presets}}
+                {{#presetgroups}}
+                <optgroup label="{{label}}">
+                    {{#items}}
+                    <option value="{{id}}">{{label}}</option>
+                    {{/items}}
+                </optgroup>
+                {{/presetgroups}}
             </select>
         </div>
-        <div class="col-md-3">
+    </div>
+
+    <div class="row g-2 mb-2">
+        <div class="col-md-4" data-section="sqlite-only">
             <label class="form-label form-label-sm mb-1" for="{{uniqid}}-dataset">{{#str}}dataset, tiny_dblab{{/str}}</label>
             <select id="{{uniqid}}-dataset" class="form-select form-select-sm" data-field="dataset">
                 {{#datasets}}
@@ -76,7 +93,7 @@
                 {{/datasets}}
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-4" data-section="mode-only">
             <label class="form-label form-label-sm mb-1" for="{{uniqid}}-mode">{{#str}}mode, tiny_dblab{{/str}}</label>
             <select id="{{uniqid}}-mode" class="form-select form-select-sm" data-field="mode">
                 {{#modes}}
@@ -84,10 +101,7 @@
                 {{/modes}}
             </select>
         </div>
-    </div>
-
-    <div class="row g-2 mb-2">
-        <div class="col-md-4">
+        <div class="col-md-4" data-section="sqlite-only">
             <label class="form-label form-label-sm mb-1" for="{{uniqid}}-language">{{#str}}editorlanguage, tiny_dblab{{/str}}</label>
             <select id="{{uniqid}}-language" class="form-select form-select-sm" data-field="language">
                 {{#languages}}
@@ -97,46 +111,46 @@
         </div>
     </div>
 
-    <div class="mb-2">
+    <div class="mb-2" data-section="sql-only">
         <label class="form-label form-label-sm mb-1" for="{{uniqid}}-starter">{{#str}}startersql, tiny_dblab{{/str}}</label>
         <textarea id="{{uniqid}}-starter" class="form-control form-control-sm font-monospace" rows="5" data-field="starterSql">{{starterSql}}</textarea>
     </div>
 
-    <div class="mb-2">
+    <div class="mb-2" data-section="sql-only">
         <label class="form-label form-label-sm mb-1" for="{{uniqid}}-custom">{{#str}}customschemasql, tiny_dblab{{/str}}</label>
         <textarea id="{{uniqid}}-custom" class="form-control form-control-sm font-monospace" rows="4" data-field="customSchemaSql" placeholder="{{#str}}customschemasql_placeholder, tiny_dblab{{/str}}">{{customSchemaSql}}</textarea>
     </div>
 
-    <div class="d-flex flex-wrap align-items-center gap-3 pt-1">
-        <div class="form-check form-check-inline mb-0">
+    <div class="d-flex flex-wrap align-items-center gap-3 pt-1" data-section="sql-only">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-tree" class="form-check-input" type="checkbox" data-field="showSchemaTree" {{#showSchemaTree}}checked{{/showSchemaTree}}>
             <label class="form-check-label small" for="{{uniqid}}-tree">{{#str}}showschematree, tiny_dblab{{/str}}</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-er" class="form-check-input" type="checkbox" data-field="showErDiagram" {{#showErDiagram}}checked{{/showErDiagram}}>
             <label class="form-check-label small" for="{{uniqid}}-er">{{#str}}showerdiagram, tiny_dblab{{/str}}</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-step" class="form-check-input" type="checkbox" data-field="allowStepper" {{#allowStepper}}checked{{/allowStepper}}>
             <label class="form-check-label small" for="{{uniqid}}-step">{{#str}}allowstepper, tiny_dblab{{/str}}</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-plan" class="form-check-input" type="checkbox" data-field="allowPlan" {{#allowPlan}}checked{{/allowPlan}}>
             <label class="form-check-label small" for="{{uniqid}}-plan">{{#str}}allowplan, tiny_dblab{{/str}}</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-sessions" class="form-check-input" type="checkbox" data-field="allowSessions" {{#allowSessions}}checked{{/allowSessions}}>
             <label class="form-check-label small" for="{{uniqid}}-sessions">{{#str}}allowsessions, tiny_dblab{{/str}}</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-backup" class="form-check-input" type="checkbox" data-field="allowBackup" {{#allowBackup}}checked{{/allowBackup}}>
             <label class="form-check-label small" for="{{uniqid}}-backup">{{#str}}allowbackup, tiny_dblab{{/str}}</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-algebra" class="form-check-input" type="checkbox" data-field="allowAlgebra" {{#allowAlgebra}}checked{{/allowAlgebra}}>
             <label class="form-check-label small" for="{{uniqid}}-algebra">{{#str}}allowalgebra, tiny_dblab{{/str}}</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
+        <div class="form-check form-check-inline mb-0" data-section="sqlite-only">
             <input id="{{uniqid}}-normalization" class="form-check-input" type="checkbox" data-field="allowNormalization" {{#allowNormalization}}checked{{/allowNormalization}}>
             <label class="form-check-label small" for="{{uniqid}}-normalization">{{#str}}allownormalization, tiny_dblab{{/str}}</label>
         </div>
