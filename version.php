@@ -25,12 +25,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component     = 'tiny_dblab';
-$plugin->version       = 2026120601;
+$plugin->version       = 2026121001;
 $plugin->requires      = 2024100700; // Moodle 4.5.
 $plugin->supported     = [405, 503];
 $plugin->maturity      = MATURITY_STABLE;
-$plugin->release       = '1.2.0';
-$plugin->dependencies  = ['filter_dblab' => 2026120601];
+$plugin->release       = '1.2.1';
+$plugin->dependencies  = ['filter_dblab' => 2026121001];
 $plugin->source        = 'https://github.com/blagojevicboban/moodle-tiny_dblab';
 $plugin->tracker       = 'https://github.com/blagojevicboban/moodle-tiny_dblab/issues';
 $plugin->documentation = 'https://github.com/blagojevicboban/moodle-tiny_dblab#readme';

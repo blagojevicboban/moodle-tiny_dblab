@@ -2,6 +2,11 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## [1.2.1] - 2026-12-10
+
+### Fixed
+- The titles of the presets in the dialog come from the language files of filter_dblab 1.4.2 (reviewer issue: hard-coded language strings).
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

@@ -26,7 +26,7 @@ import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
 import {listDatasets} from 'filter_dblab/datasets';
-import {PRESETS, PRESET_GROUPS, getPreset} from 'filter_dblab/presets';
+import {PRESETS, PRESET_GROUPS, getPreset, presetTitleKey} from 'filter_dblab/presets';
 import {component} from './common';
 
 const DEFAULT_STARTER = 'SELECT * FROM ucenici LIMIT 10;';
@@ -202,11 +202,12 @@ const syncEngineVisibility = (root, engine) => {
  * Build grouped preset options for the modal template.
  *
  * @param {Object<string, string>} groupLabels Map of group id to localised label
+ * @param {Object<string, string>} titles Map of preset id to localised title
  * @returns {Array<{label: string, items: Array<{id: string, label: string}>}>}
  */
-const buildPresetGroups = (groupLabels) => PRESET_GROUPS.map((group) => ({
+const buildPresetGroups = (groupLabels, titles) => PRESET_GROUPS.map((group) => ({
     label: groupLabels[group] || group,
-    items: PRESETS.filter((p) => (p.group || 'bp3') === group).map((p) => ({id: p.id, label: p.title})),
+    items: PRESETS.filter((p) => (p.group || 'bp3') === group).map((p) => ({id: p.id, label: titles[p.id] || p.id})),
 })).filter((g) => g.items.length > 0);
 
 /**
@@ -234,13 +235,16 @@ export const openModal = async(editor, targetEl = null) => {
         {key: 'presetgroup_bp2', component: 'filter_dblab'},
         {key: 'presetgroup_bp3', component: 'filter_dblab'},
         ...dsList.map((d) => ({key: d.nameKey, component: 'filter_dblab'})),
+        ...PRESETS.map((p) => ({key: presetTitleKey(p.id), component: 'filter_dblab'})),
     ];
     const resolved = await getStrings(stringRequests);
     const [
         title, saveLabel, engSqlite, engMysql, engEr,
         modeSandbox, modeReadonly, modeErOnly,
-        langRa, langFd, grpBp2, grpBp3, ...dsLabels
+        langRa, langFd, grpBp2, grpBp3, ...rest
     ] = resolved;
+    const dsLabels = rest.slice(0, dsList.length);
+    const presetTitles = Object.fromEntries(PRESETS.map((p, i) => [p.id, rest[dsList.length + i]]));
 
     const engines = [
         {id: 'sqlite', label: engSqlite, selected: cfg.engine === 'sqlite'},
@@ -259,7 +263,7 @@ export const openModal = async(editor, targetEl = null) => {
     ];
     const languages = [['sql', 'SQL'], ['ra', langRa], ['fd', langFd]]
         .map(([id, label]) => ({id, label, selected: id === cfg.language}));
-    const presetgroups = buildPresetGroups({bp2: grpBp2, bp3: grpBp3});
+    const presetgroups = buildPresetGroups({bp2: grpBp2, bp3: grpBp3}, presetTitles);
 
     const {html} = await Templates.renderForPromise('tiny_dblab/modal', {
         uniqid: `dblab-modal-${++modalSeq}`,
