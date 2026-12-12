@@ -27,10 +27,12 @@ import Templates from 'core/templates';
 import {getStrings} from 'core/str';
 import {listDatasets} from 'filter_dblab/datasets';
 import {PRESETS, PRESET_GROUPS, getPreset, presetTitleKey} from 'filter_dblab/presets';
+import {NOSQL_MODELS, listNosqlDatasets} from 'filter_dblab/nosql_datasets';
+import {NOSQL_PRESETS, getNosqlPreset, nosqlPresetsOf, nosqlPresetTitleKey} from 'filter_dblab/nosql_presets';
 import {component} from './common';
 
 const DEFAULT_STARTER = 'SELECT * FROM ucenici LIMIT 10;';
-const ENGINES = ['sqlite', 'mysql', 'er'];
+const ENGINES = ['sqlite', 'mysql', 'er', ...NOSQL_MODELS];
 
 let modalSeq = 0;
 
@@ -76,7 +78,10 @@ const readEmbedConfig = (el) => {
     const raw = el.getAttribute('data-dblab') || el.querySelector('.dblab-config')?.textContent || '{}';
     try {
         const parsed = JSON.parse(raw);
-        const engine = ENGINES.includes(parsed.engine) ? parsed.engine : 'sqlite';
+        let engine = ENGINES.includes(parsed.engine) ? parsed.engine : 'sqlite';
+        if (parsed.engine === 'nosql' && NOSQL_MODELS.includes(parsed.model)) {
+            engine = parsed.model;
+        }
         const starterSql = parsed.starterSql ?? parsed.sql ?? defaults.starterSql;
         const customSchemaSql = parsed.customSchemaSql ?? parsed.setupSql ?? '';
         const maxRows = parsed.ui?.maxRows ?? parsed.maxRows ?? defaults.ui.maxRows;
@@ -116,7 +121,7 @@ const buildEmbedHtml = (cfg, summaryLabel) => {
     const json = JSON.stringify(cfg);
     const codeText = cfg.engine === 'er'
         ? 'er-v1'
-        : ((cfg.starterSql || cfg.sql || '').split('\n').slice(0, 2).join(' ').slice(0, 120) || 'SQL');
+        : ((cfg.starterSql || cfg.sql || '').split('\n').slice(0, 2).join(' ').slice(0, 120) || cfg.model || 'SQL');
     return `<div class="dblab-embed" data-dblab="${escapeHtml(json)}">`
         + `<p><strong>DBLab</strong> (${escapeHtml(summaryLabel)}): `
         + `<code>${escapeHtml(codeText)}</code></p>`
@@ -147,6 +152,19 @@ const readFormConfig = (root, erModel) => {
             cfg.model = erModel;
         }
         return cfg;
+    }
+
+    if (NOSQL_MODELS.includes(engine)) {
+        return {
+            schema: 'dblab-v1',
+            engine: 'nosql',
+            model: engine,
+            dataset: val('dataset'),
+            customSchemaSql: val('customSchemaSql').trim(),
+            starterSql: val('starterSql'),
+            mode: val('mode') === 'readonly' ? 'readonly' : 'sandbox',
+            ui: {maxRows: rows},
+        };
     }
 
     if (engine === 'mysql') {
@@ -190,12 +208,56 @@ const syncEngineVisibility = (root, engine) => {
     root.querySelectorAll('[data-section="sqlite-only"]').forEach((el) => {
         el.hidden = engine !== 'sqlite';
     });
+    root.querySelectorAll('[data-section="dataset-only"]').forEach((el) => {
+        el.hidden = engine === 'er' || engine === 'mysql';
+    });
     root.querySelectorAll('[data-section="sql-only"]').forEach((el) => {
         el.hidden = engine === 'er';
     });
     root.querySelectorAll('[data-section="mode-only"]').forEach((el) => {
         el.hidden = engine === 'mysql';
     });
+};
+
+/**
+ * Fill the dataset select with the datasets of the engine: SQLite ones, or the ones of a non-relational model.
+ *
+ * @param {HTMLSelectElement} select The dataset select
+ * @param {string} engine Engine id (sqlite, document, kv, graph)
+ * @param {string} selected Dataset to select
+ * @param {Object<string, string>} names Localised dataset names by name key
+ * @param {Array<{id: string, label: string}>} sqliteOptions The options of SQLite
+ */
+const fillDatasets = (select, engine, selected, names, sqliteOptions) => {
+    const options = NOSQL_MODELS.includes(engine) ?
+        listNosqlDatasets(engine).map((d) => ({id: d.id, label: names[d.nameKey] || d.id})) : sqliteOptions;
+    select.replaceChildren(...options.map((o) => {
+        const option = document.createElement('option');
+        option.value = o.id;
+        option.textContent = o.label;
+        option.selected = o.id === selected;
+        return option;
+    }));
+};
+
+/**
+ * Add the presets of the non-relational models to the preset select, one group per model.
+ *
+ * @param {HTMLSelectElement} select The preset select
+ * @param {Object<string, string>} strings Localised strings (engine names and preset titles)
+ */
+const addNosqlPresets = (select, strings) => {
+    for (const model of NOSQL_MODELS) {
+        const group = document.createElement('optgroup');
+        group.label = strings[`nosql_engine_${model}`];
+        for (const p of nosqlPresetsOf(model)) {
+            const option = document.createElement('option');
+            option.value = `nosql:${p.id}`;
+            option.textContent = strings[nosqlPresetTitleKey(p.id)];
+            group.append(option);
+        }
+        select.append(group);
+    }
 };
 
 /**
@@ -221,6 +283,11 @@ export const openModal = async(editor, targetEl = null) => {
     const cfg = readEmbedConfig(existing);
 
     const dsList = listDatasets();
+    const nosqlKeys = [
+        ...NOSQL_MODELS.map((m) => `nosql_engine_${m}`),
+        ...NOSQL_MODELS.flatMap((m) => listNosqlDatasets(m).map((d) => d.nameKey)),
+        ...NOSQL_PRESETS.map((p) => nosqlPresetTitleKey(p.id)),
+    ];
     const stringRequests = [
         {key: existing ? 'modaledittitle' : 'modaltitle', component},
         {key: 'save', component: 'core'},
@@ -236,6 +303,7 @@ export const openModal = async(editor, targetEl = null) => {
         {key: 'presetgroup_bp3', component: 'filter_dblab'},
         ...dsList.map((d) => ({key: d.nameKey, component: 'filter_dblab'})),
         ...PRESETS.map((p) => ({key: presetTitleKey(p.id), component: 'filter_dblab'})),
+        ...nosqlKeys.map((key) => ({key, component: 'filter_dblab'})),
     ];
     const resolved = await getStrings(stringRequests);
     const [
@@ -245,17 +313,20 @@ export const openModal = async(editor, targetEl = null) => {
     ] = resolved;
     const dsLabels = rest.slice(0, dsList.length);
     const presetTitles = Object.fromEntries(PRESETS.map((p, i) => [p.id, rest[dsList.length + i]]));
+    const nosqlStrings = Object.fromEntries(nosqlKeys.map((k, i) => [k, rest[dsList.length + PRESETS.length + i]]));
 
     const engines = [
         {id: 'sqlite', label: engSqlite, selected: cfg.engine === 'sqlite'},
         {id: 'mysql', label: engMysql, selected: cfg.engine === 'mysql'},
         {id: 'er', label: engEr, selected: cfg.engine === 'er'},
+        ...NOSQL_MODELS.map((m) => ({id: m, label: nosqlStrings[`nosql_engine_${m}`], selected: cfg.engine === m})),
     ];
     const datasets = dsList.map((d, i) => ({
         id: d.id,
         label: dsLabels[i] || d.id,
         selected: d.id === cfg.dataset,
     }));
+    const sqliteDatasets = datasets.map((d) => ({id: d.id, label: d.label}));
     const modes = [
         {id: 'sandbox', label: modeSandbox, selected: cfg.mode === 'sandbox'},
         {id: 'readonly', label: modeReadonly, selected: cfg.mode === 'readonly'},
@@ -301,11 +372,20 @@ export const openModal = async(editor, targetEl = null) => {
     const languageSel = bodyEl.querySelector('[data-field="language"]');
     let selectedErModel = cfg.model || null;
 
+    if (presetSel) {
+        addNosqlPresets(presetSel, nosqlStrings);
+    }
+    if (datasetSel && NOSQL_MODELS.includes(cfg.engine)) {
+        fillDatasets(datasetSel, cfg.engine, cfg.dataset, nosqlStrings, sqliteDatasets);
+    }
     syncEngineVisibility(bodyEl, cfg.engine);
 
     engineSel?.addEventListener('change', () => {
         if (engineSel.value !== 'er') {
             selectedErModel = null;
+        }
+        if (datasetSel) {
+            fillDatasets(datasetSel, engineSel.value, '', nosqlStrings, sqliteDatasets);
         }
         syncEngineVisibility(bodyEl, engineSel.value);
     });
@@ -317,6 +397,15 @@ export const openModal = async(editor, targetEl = null) => {
     });
 
     presetSel?.addEventListener('change', () => {
+        if (presetSel.value.startsWith('nosql:')) {
+            const nosql = getNosqlPreset(presetSel.value.slice(6));
+            selectedErModel = null;
+            engineSel.value = nosql.model;
+            fillDatasets(datasetSel, nosql.model, nosql.dataset, nosqlStrings, sqliteDatasets);
+            syncEngineVisibility(bodyEl, nosql.model);
+            starterInput.value = nosql.text;
+            return;
+        }
         const preset = getPreset(presetSel.value);
         if (!preset) {
             return;
@@ -353,6 +442,9 @@ export const openModal = async(editor, targetEl = null) => {
             summaryLabel = `${engEr} · ${modeObj?.label || nextCfg.mode}`;
         } else if (nextCfg.engine === 'mysql') {
             summaryLabel = engMysql;
+        } else if (nextCfg.engine === 'nosql') {
+            const dsName = nosqlStrings[listNosqlDatasets(nextCfg.model).find((d) => d.id === nextCfg.dataset)?.nameKey];
+            summaryLabel = `${nosqlStrings[`nosql_engine_${nextCfg.model}`]} · ${dsName || nextCfg.dataset}`;
         } else {
             const dsObj = datasets.find((d) => d.id === nextCfg.dataset);
             const modeObj = modes.find((m) => m.id === nextCfg.mode);

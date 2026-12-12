@@ -2,6 +2,11 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## [1.3.0] - 2026-12-12
+
+### Added
+- The engine list offers Documents (MongoDB), Key-value (Redis) and Graph (Cypher) with their datasets and presets (needs filter_dblab 1.5.0).
+
 ## [1.2.1] - 2026-12-10
 
 ### Fixed
