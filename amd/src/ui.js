@@ -32,7 +32,7 @@ import {NOSQL_PRESETS, getNosqlPreset, nosqlPresetsOf, nosqlPresetTitleKey} from
 import {component} from './common';
 
 const DEFAULT_STARTER = 'SELECT * FROM ucenici LIMIT 10;';
-const ENGINES = ['sqlite', 'mysql', 'er', ...NOSQL_MODELS];
+export const ENGINES = ['sqlite', 'mysql', 'er', ...NOSQL_MODELS];
 
 let modalSeq = 0;
 
@@ -56,7 +56,7 @@ export const findSelectedEmbed = (editor) => {
  * @param {HTMLElement|null} el Existing embed node
  * @returns {Object} Normalised config
  */
-const readEmbedConfig = (el) => {
+export const readEmbedConfig = (el) => {
     const defaults = {
         schema: 'dblab-v1',
         engine: 'sqlite',
@@ -104,7 +104,7 @@ const readEmbedConfig = (el) => {
  * @param {string} str Raw string
  * @returns {string}
  */
-const escapeHtml = (str) => String(str || '')
+export const escapeHtml = (str) => String(str || '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
@@ -117,7 +117,7 @@ const escapeHtml = (str) => String(str || '')
  * @param {string} summaryLabel Human-readable summary label
  * @returns {string}
  */
-const buildEmbedHtml = (cfg, summaryLabel) => {
+export const buildEmbedHtml = (cfg, summaryLabel) => {
     const json = JSON.stringify(cfg);
     const codeText = cfg.engine === 'er'
         ? 'er-v1'
@@ -136,7 +136,7 @@ const buildEmbedHtml = (cfg, summaryLabel) => {
  * @param {Object|null} erModel Optional ER model selected via preset or existing embed
  * @returns {Object}
  */
-const readFormConfig = (root, erModel) => {
+export const readFormConfig = (root, erModel) => {
     const val = (f) => root.querySelector(`[data-field="${f}"]`)?.value || '';
     const chk = (f) => Boolean(root.querySelector(`[data-field="${f}"]`)?.checked);
     const engine = ENGINES.includes(val('engine')) ? val('engine') : 'sqlite';
@@ -204,7 +204,7 @@ const readFormConfig = (root, erModel) => {
  * @param {HTMLElement} root Modal body element
  * @param {string} engine Selected engine id
  */
-const syncEngineVisibility = (root, engine) => {
+export const syncEngineVisibility = (root, engine) => {
     root.querySelectorAll('[data-section="sqlite-only"]').forEach((el) => {
         el.hidden = engine !== 'sqlite';
     });
@@ -228,7 +228,7 @@ const syncEngineVisibility = (root, engine) => {
  * @param {Object<string, string>} names Localised dataset names by name key
  * @param {Array<{id: string, label: string}>} sqliteOptions The options of SQLite
  */
-const fillDatasets = (select, engine, selected, names, sqliteOptions) => {
+export const fillDatasets = (select, engine, selected, names, sqliteOptions) => {
     const options = NOSQL_MODELS.includes(engine) ?
         listNosqlDatasets(engine).map((d) => ({id: d.id, label: names[d.nameKey] || d.id})) : sqliteOptions;
     select.replaceChildren(...options.map((o) => {
@@ -267,7 +267,7 @@ const addNosqlPresets = (select, strings) => {
  * @param {Object<string, string>} titles Map of preset id to localised title
  * @returns {Array<{label: string, items: Array<{id: string, label: string}>}>}
  */
-const buildPresetGroups = (groupLabels, titles) => PRESET_GROUPS.map((group) => ({
+export const buildPresetGroups = (groupLabels, titles) => PRESET_GROUPS.map((group) => ({
     label: groupLabels[group] || group,
     items: PRESETS.filter((p) => (p.group || 'bp3') === group).map((p) => ({id: p.id, label: titles[p.id] || p.id})),
 })).filter((g) => g.items.length > 0);

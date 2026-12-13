@@ -3,6 +3,21 @@ name: Moodle Plugin CI
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
+  node-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: filter_dblab (the dialog imports its datasets and presets)
+        uses: actions/checkout@v4
+        with:
+          repository: blagojevicboban/moodle-filter_dblab
+          path: filter_dblab
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Node tests
+        run: FILTER_DBLAB_DIR="$GITHUB_WORKSPACE/filter_dblab" node --import ./tests/register.mjs --test "tests/*.test.mjs"
+
   test:
     runs-on: ubuntu-24.04
 
