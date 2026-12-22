@@ -23,6 +23,7 @@
 
 import {getTinyMCE} from 'editor_tiny/loader';
 import {getPluginMetadata} from 'editor_tiny/utils';
+import {getPluginOptionName} from 'editor_tiny/options';
 import {component, pluginName} from './common';
 import {getSetup as getCommandSetup} from './commands';
 import * as Configuration from './configuration';
@@ -34,6 +35,7 @@ export default (async() => {
         getCommandSetup(),
     ]);
     tinyMCE.PluginManager.add(pluginName, (editor) => {
+        editor.options.register(getPluginOptionName(pluginName, 'datalang'), {processor: 'string', 'default': 'en'});
         setupCommands(editor);
         return pluginMetadata;
     });

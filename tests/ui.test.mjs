@@ -77,7 +77,8 @@ test('readEmbedConfig: a new block gets the defaults', () => {
     const cfg = readEmbedConfig(null);
     assert.equal(cfg.schema, 'dblab-v1');
     assert.equal(cfg.engine, 'sqlite');
-    assert.equal(cfg.dataset, 'skola');
+    assert.equal(cfg.dataset, 'school');
+    assert.equal(readEmbedConfig(null, 'sr').dataset, 'skola');
     assert.equal(cfg.mode, 'sandbox');
     assert.equal(cfg.ui.maxRows, 500);
     assert.equal(cfg.ui.allowPlan, true);
@@ -137,7 +138,7 @@ test('readFormConfig: SQLite block with a language and ui switches', () => {
 
 test('readFormConfig: empty SQLite fields get the defaults', () => {
     const cfg = readFormConfig(form({engine: {value: 'sqlite'}}), null);
-    assert.equal(cfg.dataset, 'skola');
+    assert.equal(cfg.dataset, 'school');
     assert.equal(cfg.mode, 'sandbox');
     assert.equal(cfg.language, 'sql');
 });
@@ -245,12 +246,12 @@ test('fillDatasets: the datasets of a NoSQL model or the given SQLite options, w
         [['skola', 'School', false], ['bolnica', 'Hospital', true]]);
     for (const model of NOSQL_MODELS) {
         const list = listNosqlDatasets(model);
-        const names = Object.fromEntries(list.map((d) => [d.nameKey, 'N ' + d.id]));
+        const names = Object.fromEntries(list.map((d) => [d.nameKey, 'N ' + d.nameKey]));
         const b = fake();
         fillDatasets(b, model, list[0].id, names, sqlite);
         assert.deepEqual(b.options.map((o) => o.value), list.map((d) => d.id), model);
         assert.equal(b.options[0].selected, true);
-        assert.equal(b.options[0].textContent, 'N ' + list[0].id);
+        assert.equal(b.options[0].textContent, 'N ' + list[0].nameKey);
     }
     // A dataset with no localised name shows its id.
     const c = fake();
@@ -262,10 +263,11 @@ test('fillDatasets: the datasets of a NoSQL model or the given SQLite options, w
 test('buildPresetGroups: every preset appears once, groups without presets are dropped', () => {
     const groups = buildPresetGroups({bp2: 'II', bp3: 'III'}, {});
     const ids = groups.flatMap((g) => g.items.map((i) => i.id));
-    assert.equal(ids.length, PRESETS.length);
+    assert.equal(ids.length, PRESETS.length / 2);
+    assert.ok(ids.every((id) => id.startsWith('en_')));
     assert.equal(new Set(ids).size, ids.length);
     assert.ok(groups.every((g) => g.items.length > 0));
-    const titled = buildPresetGroups({}, {[PRESETS[0].id]: 'Title'});
+    const titled = buildPresetGroups({}, {[PRESETS[0].id]: 'Title'}, 'sr');
     assert.equal(titled.flatMap((g) => g.items).find((i) => i.id === PRESETS[0].id).label, 'Title');
 });
 

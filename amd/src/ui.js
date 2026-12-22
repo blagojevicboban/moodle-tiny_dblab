@@ -25,13 +25,13 @@ import ModalSaveCancel from 'core/modal_save_cancel';
 import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
-import {listDatasets} from 'filter_dblab/datasets';
-import {PRESETS, PRESET_GROUPS, getPreset, presetTitleKey} from 'filter_dblab/presets';
-import {NOSQL_MODELS, listNosqlDatasets} from 'filter_dblab/nosql_datasets';
+import {DATASETS, DEFAULT_DATASETS, datasetLang, listDatasets} from 'filter_dblab/datasets';
+import {PRESETS, PRESET_GROUPS, getPreset, presetTitleKey, presetsOfLang} from 'filter_dblab/presets';
+import {NOSQL_DATASETS, NOSQL_MODELS, listNosqlDatasets} from 'filter_dblab/nosql_datasets';
 import {NOSQL_PRESETS, getNosqlPreset, nosqlPresetsOf, nosqlPresetTitleKey} from 'filter_dblab/nosql_presets';
-import {component} from './common';
+import {component, pluginName} from './common';
 
-const DEFAULT_STARTER = 'SELECT * FROM ucenici LIMIT 10;';
+const DEFAULT_STARTERS = {en: 'SELECT * FROM students LIMIT 10;', sr: 'SELECT * FROM ucenici LIMIT 10;'};
 export const ENGINES = ['sqlite', 'mysql', 'er', ...NOSQL_MODELS];
 
 let modalSeq = 0;
@@ -54,15 +54,16 @@ export const findSelectedEmbed = (editor) => {
  * Parse a dblab-v1 configuration object from an existing embed element.
  *
  * @param {HTMLElement|null} el Existing embed node
+ * @param {string} [datalang] Language of the sample data of the site, "en" or "sr"
  * @returns {Object} Normalised config
  */
-export const readEmbedConfig = (el) => {
+export const readEmbedConfig = (el, datalang = 'en') => {
     const defaults = {
         schema: 'dblab-v1',
         engine: 'sqlite',
-        dataset: 'skola',
+        dataset: DEFAULT_DATASETS[datalang],
         customSchemaSql: '',
-        starterSql: DEFAULT_STARTER,
+        starterSql: DEFAULT_STARTERS[datalang],
         mode: 'sandbox',
         language: 'sql',
         model: null,
@@ -179,7 +180,7 @@ export const readFormConfig = (root, erModel) => {
 
     return {
         schema: 'dblab-v1',
-        dataset: val('dataset') || 'skola',
+        dataset: val('dataset') || DEFAULT_DATASETS.en,
         customSchemaSql: val('customSchemaSql').trim(),
         starterSql: val('starterSql'),
         mode: val('mode') || 'sandbox',
@@ -220,6 +221,20 @@ export const syncEngineVisibility = (root, engine) => {
 };
 
 /**
+ * Name of a dataset in the list; one of the other language than the site's says which language its data is in.
+ *
+ * @param {Object} dataset A dataset
+ * @param {Object<string, string>} names Localised strings by key
+ * @param {string} datalang Language of the sample data of the site
+ * @returns {string}
+ */
+const datasetLabel = (dataset, names, datalang) => {
+    const name = names[dataset.nameKey] || dataset.id;
+    const lang = datasetLang(dataset);
+    return lang === datalang ? name : `${name} (${names[`datalang_${lang}`] || lang})`;
+};
+
+/**
  * Fill the dataset select with the datasets of the engine: SQLite ones, or the ones of a non-relational model.
  *
  * @param {HTMLSelectElement} select The dataset select
@@ -227,10 +242,11 @@ export const syncEngineVisibility = (root, engine) => {
  * @param {string} selected Dataset to select
  * @param {Object<string, string>} names Localised dataset names by name key
  * @param {Array<{id: string, label: string}>} sqliteOptions The options of SQLite
+ * @param {string} [datalang] Language of the sample data listed first
  */
-export const fillDatasets = (select, engine, selected, names, sqliteOptions) => {
+export const fillDatasets = (select, engine, selected, names, sqliteOptions, datalang = 'en') => {
     const options = NOSQL_MODELS.includes(engine) ?
-        listNosqlDatasets(engine).map((d) => ({id: d.id, label: names[d.nameKey] || d.id})) : sqliteOptions;
+        listNosqlDatasets(engine, datalang).map((d) => ({id: d.id, label: datasetLabel(d, names, datalang)})) : sqliteOptions;
     select.replaceChildren(...options.map((o) => {
         const option = document.createElement('option');
         option.value = o.id;
@@ -245,12 +261,13 @@ export const fillDatasets = (select, engine, selected, names, sqliteOptions) => 
  *
  * @param {HTMLSelectElement} select The preset select
  * @param {Object<string, string>} strings Localised strings (engine names and preset titles)
+ * @param {string} datalang Language of the sample data
  */
-const addNosqlPresets = (select, strings) => {
+const addNosqlPresets = (select, strings, datalang) => {
     for (const model of NOSQL_MODELS) {
         const group = document.createElement('optgroup');
         group.label = strings[`nosql_engine_${model}`];
-        for (const p of nosqlPresetsOf(model)) {
+        for (const p of nosqlPresetsOf(model, datalang)) {
             const option = document.createElement('option');
             option.value = `nosql:${p.id}`;
             option.textContent = strings[nosqlPresetTitleKey(p.id)];
@@ -265,12 +282,38 @@ const addNosqlPresets = (select, strings) => {
  *
  * @param {Object<string, string>} groupLabels Map of group id to localised label
  * @param {Object<string, string>} titles Map of preset id to localised title
+ * @param {string} [datalang] Language of the sample data of the presets
  * @returns {Array<{label: string, items: Array<{id: string, label: string}>}>}
  */
-export const buildPresetGroups = (groupLabels, titles) => PRESET_GROUPS.map((group) => ({
+export const buildPresetGroups = (groupLabels, titles, datalang = 'en') => PRESET_GROUPS.map((group) => ({
     label: groupLabels[group] || group,
-    items: PRESETS.filter((p) => (p.group || 'bp3') === group).map((p) => ({id: p.id, label: titles[p.id] || p.id})),
+    items: presetsOfLang(datalang).filter((p) => (p.group || 'bp3') === group)
+        .map((p) => ({id: p.id, label: titles[p.id] || p.id})),
 })).filter((g) => g.items.length > 0);
+
+/**
+ * Show the presets whose sample data is in the given language.
+ *
+ * @param {HTMLSelectElement} select The preset select; its first option (no preset) stays
+ * @param {Array<{label: string, items: Array<{id: string, label: string}>}>} groups SQLite preset groups
+ * @param {Object<string, string>} strings Localised strings of the non-relational models
+ * @param {string} datalang Language of the sample data
+ */
+const fillPresets = (select, groups, strings, datalang) => {
+    const groupElements = groups.map((g) => {
+        const group = document.createElement('optgroup');
+        group.label = g.label;
+        for (const item of g.items) {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = item.label;
+            group.append(option);
+        }
+        return group;
+    });
+    select.replaceChildren(select.options[0], ...groupElements);
+    addNosqlPresets(select, strings, datalang);
+};
 
 /**
  * Open the DBLab configuration modal for inserting a new block or editing the selected one.
@@ -280,9 +323,12 @@ export const buildPresetGroups = (groupLabels, titles) => PRESET_GROUPS.map((gro
  */
 export const openModal = async(editor, targetEl = null) => {
     const existing = targetEl || findSelectedEmbed(editor);
-    const cfg = readEmbedConfig(existing);
+    const datalang = editor.options?.get(`${pluginName}:datalang`) === 'sr' ? 'sr' : 'en';
+    const cfg = readEmbedConfig(existing, datalang);
+    // The language of the examples follows the dataset of the block.
+    const langOfDataset = (id) => datasetLang(DATASETS[id] || NOSQL_DATASETS[id] || {lang: datalang});
 
-    const dsList = listDatasets();
+    const dsList = listDatasets(datalang);
     const nosqlKeys = [
         ...NOSQL_MODELS.map((m) => `nosql_engine_${m}`),
         ...NOSQL_MODELS.flatMap((m) => listNosqlDatasets(m).map((d) => d.nameKey)),
@@ -299,6 +345,8 @@ export const openModal = async(editor, targetEl = null) => {
         {key: 'mode_eronly', component},
         {key: 'lang_ra', component: 'filter_dblab'},
         {key: 'lang_fd', component: 'filter_dblab'},
+        {key: 'datalang_en', component: 'filter_dblab'},
+        {key: 'datalang_sr', component: 'filter_dblab'},
         {key: 'presetgroup_bp2', component: 'filter_dblab'},
         {key: 'presetgroup_bp3', component: 'filter_dblab'},
         ...dsList.map((d) => ({key: d.nameKey, component: 'filter_dblab'})),
@@ -309,11 +357,18 @@ export const openModal = async(editor, targetEl = null) => {
     const [
         title, saveLabel, engSqlite, engMysql, engEr,
         modeSandbox, modeReadonly, modeErOnly,
-        langRa, langFd, grpBp2, grpBp3, ...rest
+        langRa, langFd, dataEn, dataSr, grpBp2, grpBp3, ...rest
     ] = resolved;
     const dsLabels = rest.slice(0, dsList.length);
     const presetTitles = Object.fromEntries(PRESETS.map((p, i) => [p.id, rest[dsList.length + i]]));
     const nosqlStrings = Object.fromEntries(nosqlKeys.map((k, i) => [k, rest[dsList.length + PRESETS.length + i]]));
+
+    const langNames = Object.fromEntries([['datalang_en', dataEn], ['datalang_sr', dataSr]]);
+    const names = {...langNames};
+    dsList.forEach((d, i) => {
+        names[d.nameKey] = dsLabels[i] || names[d.nameKey];
+    });
+    Object.assign(nosqlStrings, langNames);
 
     const engines = [
         {id: 'sqlite', label: engSqlite, selected: cfg.engine === 'sqlite'},
@@ -323,7 +378,7 @@ export const openModal = async(editor, targetEl = null) => {
     ];
     const datasets = dsList.map((d, i) => ({
         id: d.id,
-        label: dsLabels[i] || d.id,
+        label: datasetLabel(d, {...names, [d.nameKey]: dsLabels[i]}, datalang),
         selected: d.id === cfg.dataset,
     }));
     const sqliteDatasets = datasets.map((d) => ({id: d.id, label: d.label}));
@@ -334,7 +389,9 @@ export const openModal = async(editor, targetEl = null) => {
     ];
     const languages = [['sql', 'SQL'], ['ra', langRa], ['fd', langFd]]
         .map(([id, label]) => ({id, label, selected: id === cfg.language}));
-    const presetgroups = buildPresetGroups({bp2: grpBp2, bp3: grpBp3}, presetTitles);
+    const presetGroupsOf = (lang) => buildPresetGroups({bp2: grpBp2, bp3: grpBp3}, presetTitles, lang);
+    let sampleLang = langOfDataset(cfg.dataset);
+    const presetgroups = presetGroupsOf(sampleLang);
 
     const {html} = await Templates.renderForPromise('tiny_dblab/modal', {
         uniqid: `dblab-modal-${++modalSeq}`,
@@ -373,25 +430,42 @@ export const openModal = async(editor, targetEl = null) => {
     let selectedErModel = cfg.model || null;
 
     if (presetSel) {
-        addNosqlPresets(presetSel, nosqlStrings);
+        addNosqlPresets(presetSel, nosqlStrings, sampleLang);
     }
     if (datasetSel && NOSQL_MODELS.includes(cfg.engine)) {
-        fillDatasets(datasetSel, cfg.engine, cfg.dataset, nosqlStrings, sqliteDatasets);
+        fillDatasets(datasetSel, cfg.engine, cfg.dataset, nosqlStrings, sqliteDatasets, datalang);
     }
     syncEngineVisibility(bodyEl, cfg.engine);
+
+    // The presets and the untouched first query follow the language of the chosen dataset.
+    const followDataset = () => {
+        const lang = langOfDataset(datasetSel.value);
+        if (lang === sampleLang) {
+            return;
+        }
+        if (starterInput && starterInput.value === DEFAULT_STARTERS[sampleLang]) {
+            starterInput.value = DEFAULT_STARTERS[lang];
+        }
+        sampleLang = lang;
+        if (presetSel) {
+            fillPresets(presetSel, presetGroupsOf(lang), nosqlStrings, lang);
+        }
+    };
+    datasetSel?.addEventListener('change', followDataset);
 
     engineSel?.addEventListener('change', () => {
         if (engineSel.value !== 'er') {
             selectedErModel = null;
         }
         if (datasetSel) {
-            fillDatasets(datasetSel, engineSel.value, '', nosqlStrings, sqliteDatasets);
+            fillDatasets(datasetSel, engineSel.value, '', nosqlStrings, sqliteDatasets, datalang);
+            followDataset();
         }
         syncEngineVisibility(bodyEl, engineSel.value);
     });
 
     languageSel?.addEventListener('change', () => {
-        if (languageSel.value !== 'sql' && starterInput?.value === DEFAULT_STARTER) {
+        if (languageSel.value !== 'sql' && Object.values(DEFAULT_STARTERS).includes(starterInput?.value)) {
             starterInput.value = '';
         }
     });
@@ -401,7 +475,7 @@ export const openModal = async(editor, targetEl = null) => {
             const nosql = getNosqlPreset(presetSel.value.slice(6));
             selectedErModel = null;
             engineSel.value = nosql.model;
-            fillDatasets(datasetSel, nosql.model, nosql.dataset, nosqlStrings, sqliteDatasets);
+            fillDatasets(datasetSel, nosql.model, nosql.dataset, nosqlStrings, sqliteDatasets, datalang);
             syncEngineVisibility(bodyEl, nosql.model);
             starterInput.value = nosql.text;
             return;

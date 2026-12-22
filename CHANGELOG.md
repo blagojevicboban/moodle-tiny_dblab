@@ -2,6 +2,11 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## [1.4.0] - 2026-12-22
+
+### Added
+- The databases and examples in English or Serbian: the dialog offers first those of the language set in filter_dblab, and the examples follow the chosen database (needs filter_dblab 1.8.0).
+
 ## [1.3.0] - 2026-12-12
 
 ### Added
