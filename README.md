@@ -9,4 +9,4 @@ TinyMCE editor plugin for inserting interactive [DBLab](https://github.com/blago
 ## Requirements
 
 - Moodle 4.5 to 5.3, PHP 8.2+
-- Required dependency: `filter_dblab` 1.3.0+ (`2026120601`)
+- Required dependency: `filter_dblab` 1.8.0+ (`2026122200`)
