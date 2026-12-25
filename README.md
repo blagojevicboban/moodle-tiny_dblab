@@ -1,5 +1,7 @@
 # Tiny DBLab Editor Plugin (`tiny_dblab`)
 
+**Website:** [DBLab on CodeLab Edu](https://codelabedu.com/sqlite-database-lab-moodle) · [playground](https://codelabedu.com/play-dblab) · [free question packs](https://codelabedu.com/packs)
+
 TinyMCE editor plugin for inserting interactive [DBLab](https://github.com/blagojevicboban/moodle-filter_dblab) SQLite sandboxes, MariaDB / MySQL exercises (via the CodeLab runner) and conceptual ER diagrams (Chen notation) into Moodle content.
 
 ## Screenshots
