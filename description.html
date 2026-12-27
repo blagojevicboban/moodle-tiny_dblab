@@ -8,30 +8,31 @@
 
 <p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
 
-<p><strong>What's new in 1.4.0</strong></p>
+<p><strong>What's new in 1.5.0</strong></p>
 <ul>
-<li><strong>English or Serbian sample data:</strong> the dialog offers first the databases in the language set for DBLab, and the examples follow the database you choose.</li>
+<li><strong>Faster pages site-wide:</strong> the TinyMCE dialog and DBLab dataset/preset modules are now lazy-loaded on demand instead of being bundled in Moodle's global <code>first.js</code>.</li>
 </ul>
 
 <p><strong>Key features</strong></p>
 <ul>
-<li><strong>One-click presets:</strong> Choose from 49 built-in exercises across 6 relational databases, conceptual ER tasks, or paste custom <code>CREATE TABLE</code> / <code>INSERT</code> scripts.</li>
-<li><strong>Three engines:</strong> Embed an in-browser SQLite sandbox (SQL, relational algebra, normalization, ORM, unit tests), a MariaDB/MySQL server exercise, or a conceptual Chen ER editor.</li>
+<li><strong>One-click presets:</strong> Choose from 49 relational exercises across 6 databases, 30 NoSQL exercises across 9 datasets, conceptual ER tasks, or paste custom <code>CREATE TABLE</code> / <code>INSERT</code> scripts.</li>
+<li><strong>All DBLab engines:</strong> Embed an in-browser SQLite sandbox (SQL, relational algebra, normalization, ORM, unit tests), in-browser NoSQL (MongoDB document, Redis key-value, Cypher graph), a MariaDB/MySQL server exercise, or a conceptual Chen ER editor.</li>
 <li><strong>Flexible display modes:</strong> Embed as an interactive sandbox, read-only viewer or ER-diagram-only block.</li>
 <li><strong>Re-open &amp; edit:</strong> Double-click any embedded DBLab block in TinyMCE to modify its engine, dataset, starter SQL or UI options.</li>
 </ul>
 
 <p><strong>The DBLab plugins</strong></p>
 <ul>
-<li><strong>DBLab Viewer</strong> (<code>filter_dblab</code>) &#8212; renders interactive SQLite, MariaDB/MySQL and conceptual ER labs in Moodle content.</li>
+<li><strong>DBLab Viewer</strong> (<code>filter_dblab</code>) &#8212; renders interactive SQLite, MariaDB/MySQL, NoSQL and conceptual ER labs in Moodle content.</li>
 <li><strong>DBLab for TinyMCE</strong> (<code>tiny_dblab</code>) &#8212; TinyMCE dialog to insert and edit DBLab blocks <em>(this plugin)</em>.</li>
-<li><strong>DBLab SQL question type</strong> (<code>qtype_dblab</code>) &#8212; auto-graded SQL, relational algebra, normalization, ER model, routine, privilege and database unit-test quiz questions.</li>
+<li><strong>DBLab SQL question type</strong> (<code>qtype_dblab</code>) &#8212; auto-graded SQL, relational algebra, normalization, ER model, routine, privilege, NoSQL and database unit-test quiz questions.</li>
+<li><strong>DBLab assignment submission</strong> (<code>assignsubmission_dblab</code>) &#8212; lets students submit SQL, relational algebra, MariaDB, NoSQL or Chen ER work as a Moodle Assignment, runnable directly in the grader.</li>
 </ul>
 
 <p><strong>Requirements</strong></p>
 <ul>
 <li>Moodle 4.5 to 5.3, PHP 8.2+.</li>
-<li>Required dependency: <code>filter_dblab</code> 1.8.0+.</li>
+<li>Required dependency: <code>filter_dblab</code> 1.9.0+.</li>
 </ul>
 
 <p><strong>Learn more:</strong> <a href="https://codelabedu.com/sqlite-database-lab-moodle" target="_blank" rel="noreferrer noopener">DBLab for Moodle</a>, <a href="https://codelabedu.com/play-dblab" target="_blank" rel="noreferrer noopener">DBLab playground, no account needed</a>, <a href="https://codelabedu.com/packs" target="_blank" rel="noreferrer noopener">free question packs</a>.</p>

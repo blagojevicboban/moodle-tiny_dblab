@@ -16,7 +16,7 @@
 /**
  * Modal dialog controller for inserting and editing DBLab embeds inside TinyMCE.
  *
- * @module     tiny_dblab/ui
+ * @module     tiny_dblab/ui-lazy
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,10 +25,10 @@ import ModalSaveCancel from 'core/modal_save_cancel';
 import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
-import {DATASETS, DEFAULT_DATASETS, datasetLang, listDatasets} from 'filter_dblab/datasets';
-import {PRESETS, PRESET_GROUPS, getPreset, presetTitleKey, presetsOfLang} from 'filter_dblab/presets';
-import {NOSQL_DATASETS, NOSQL_MODELS, listNosqlDatasets} from 'filter_dblab/nosql_datasets';
-import {NOSQL_PRESETS, getNosqlPreset, nosqlPresetsOf, nosqlPresetTitleKey} from 'filter_dblab/nosql_presets';
+import {DATASETS, DEFAULT_DATASETS, datasetLang, listDatasets} from 'filter_dblab/datasets-lazy';
+import {PRESETS, PRESET_GROUPS, getPreset, presetTitleKey, presetsOfLang} from 'filter_dblab/presets-lazy';
+import {NOSQL_DATASETS, NOSQL_MODELS, listNosqlDatasets} from 'filter_dblab/nosql_datasets-lazy';
+import {NOSQL_PRESETS, getNosqlPreset, nosqlPresetsOf, nosqlPresetTitleKey} from 'filter_dblab/nosql_presets-lazy';
 import {component, pluginName} from './common';
 
 const DEFAULT_STARTERS = {en: 'SELECT * FROM students LIMIT 10;', sr: 'SELECT * FROM ucenici LIMIT 10;'};

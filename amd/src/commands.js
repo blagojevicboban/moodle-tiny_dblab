@@ -25,7 +25,6 @@ import {getButtonImage} from 'editor_tiny/utils';
 import {getString} from 'core/str';
 import Notification from 'core/notification';
 import {buttonName, component, icon, menuItemName} from './common';
-import {findSelectedEmbed, openModal} from './ui';
 
 /**
  * Register the DBLab button, menu item and double-click handler on a TinyMCE editor instance.
@@ -40,7 +39,9 @@ export const getSetup = async() => {
     return (editor) => {
         editor.ui.registry.addIcon(icon, buttonImage.html);
         const handleAction = () => {
-            openModal(editor).catch(Notification.exception);
+            import('tiny_dblab/ui-lazy')
+                .then(({openModal}) => openModal(editor))
+                .catch(Notification.exception);
         };
         editor.ui.registry.addButton(buttonName, {
             icon,
@@ -53,10 +54,13 @@ export const getSetup = async() => {
             onAction: handleAction,
         });
         editor.on('DblClick', (ev) => {
-            const target = ev.target?.closest?.('.dblab-embed, [data-dblab]') || findSelectedEmbed(editor);
-            if (target) {
-                openModal(editor, target).catch(Notification.exception);
-            }
+            const direct = ev.target?.closest?.('.dblab-embed, [data-dblab]');
+            import('tiny_dblab/ui-lazy')
+                .then(({findSelectedEmbed, openModal}) => {
+                    const target = direct || findSelectedEmbed(editor);
+                    return target ? openModal(editor, target) : null;
+                })
+                .catch(Notification.exception);
         });
     };
 };

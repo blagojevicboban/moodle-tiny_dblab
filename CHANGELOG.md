@@ -2,6 +2,12 @@
 
 All notable changes to `tiny_dblab` are documented in this file.
 
+## [1.5.0] - 2026-12-27
+
+### Changed
+- Lazy-load the TinyMCE dialog (`ui-lazy.js`) and lazy `filter_dblab` dataset/preset modules so they are no longer bundled in Moodle's global `first.js` (requires `filter_dblab` 1.9.0).
+- Updated Marketplace description to cover NoSQL engines and `assignsubmission_dblab`.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

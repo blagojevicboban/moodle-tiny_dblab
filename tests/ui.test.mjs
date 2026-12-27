@@ -27,11 +27,11 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ui = await import(pathToFileURL(path.join(repoRoot, 'amd/src/ui.js')).href);
+const ui = await import(pathToFileURL(path.join(repoRoot, 'amd/src/ui-lazy.js')).href);
 const {readEmbedConfig, escapeHtml, buildEmbedHtml, readFormConfig, syncEngineVisibility, fillDatasets, buildPresetGroups,
     ENGINES} = ui;
-const {PRESETS} = await import('filter_dblab/presets');
-const {NOSQL_MODELS, listNosqlDatasets} = await import('filter_dblab/nosql_datasets');
+const {PRESETS} = await import('filter_dblab/presets-lazy');
+const {NOSQL_MODELS, listNosqlDatasets} = await import('filter_dblab/nosql_datasets-lazy');
 
 /**
  * A form: fields by data-field name, each {value, checked}; sections for syncEngineVisibility.
@@ -276,7 +276,7 @@ test('ENGINES are the three of the dialog plus the NoSQL models', () => {
 });
 
 test('the strings the dialog asks for exist in every shipped language', () => {
-    const source = fs.readFileSync(path.join(repoRoot, 'amd/src/ui.js'), 'utf8');
+    const source = fs.readFileSync(path.join(repoRoot, 'amd/src/ui-lazy.js'), 'utf8');
     const keys = [...source.matchAll(/\{key: '(\w+)', component\}/g)].map((m) => m[1]);
     assert.ok(keys.includes('engine_sqlite') && keys.includes('mode_readonly'));
     for (const lang of ['en', 'sr_lt', 'sr_cr']) {
